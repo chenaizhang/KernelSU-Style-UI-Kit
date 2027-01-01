@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kernelsustyleuikit.R
@@ -35,6 +36,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal fun floatingBarBottomPadding(navigationBarInset: Dp): Dp =
+    if (navigationBarInset == 0.dp) 28.dp else navigationBarInset + 8.dp
 
 @Composable
 fun BottomBarMiuix(
@@ -73,6 +77,7 @@ fun BottomBarMiuix(
             )
         }
     } else {
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         FloatingBottomBar(
             modifier = modifier
                 .clickable(
@@ -80,7 +85,7 @@ fun BottomBarMiuix(
                     indication = null,
                     onClick = {},
                 )
-                .padding(bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                .padding(bottom = floatingBarBottomPadding(bottomInset)),
             selectedIndex = { mainState.selectedPage },
             onSelected = { mainState.animateToPage(it) },
             backdrop = backdrop,
