@@ -35,7 +35,7 @@ cd KernelSU-Style-UI-Kit
 ./gradlew :app:assembleDebug
 ```
 
-Requires JDK 21, Android SDK 37, and an Android 12 or newer device or emulator.
+Requires JDK 21, Android SDK 37.2, and an Android 12 or newer device or emulator.
 
 See the [Getting Started guide](GETTING_STARTED.md) for project setup, customization, testing, and release signing. See [Translations](../translations/README.md#english) to add another language.
 

@@ -8,7 +8,7 @@
 
 - 支持项目所用 Android Gradle Plugin 的 Android Studio。
 - JDK 21。
-- Android SDK Platform 37 与 Build Tools 37.0.0。
+- Android SDK Platform 37.2 与 Build Tools 37.0.0。
 - Android 12（API 31）或更高版本的设备或模拟器。
 
 使用仓库附带的 Gradle Wrapper。Windows 下将 `./gradlew` 替换为 `gradlew.bat`。
