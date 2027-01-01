@@ -1,13 +1,12 @@
 package com.example.kernelsustyleuikit.ui.theme
 
-import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.example.kernelsustyleuikit.data.repository.SettingsRepository
+import com.example.kernelsustyleuikit.data.repository.SettingsRepositoryImpl
 import com.example.kernelsustyleuikit.ui.LocalUiMode
 import com.example.kernelsustyleuikit.ui.UiMode
 
@@ -44,21 +43,48 @@ enum class ColorMode(val value: Int) {
     }
 }
 
+enum class PaletteStyle {
+    TonalSpot,
+    Neutral,
+    Vibrant,
+    Expressive,
+    Rainbow,
+    FruitSalad,
+    Monochrome,
+    Fidelity,
+    Content,
+    Cmf,
+}
+
 data class AppSettings(
     val colorMode: ColorMode,
     val keyColor: Int,
     val paletteStyle: PaletteStyle,
     val colorSpec: ColorSpec.SpecVersion,
+    val miuixPureBlack: Boolean = false,
 )
 
+val PaletteStyle.supportsSpec2025: Boolean
+    get() = this == PaletteStyle.TonalSpot ||
+            this == PaletteStyle.Neutral ||
+            this == PaletteStyle.Vibrant ||
+            this == PaletteStyle.Expressive
+
+fun ColorSpec.SpecVersion.effectiveFor(style: PaletteStyle): ColorSpec.SpecVersion =
+    when {
+        style == PaletteStyle.Cmf -> ColorSpec.SpecVersion.SPEC_2026
+        this == ColorSpec.SpecVersion.SPEC_2026 -> ColorSpec.SpecVersion.SPEC_2021
+        this == ColorSpec.SpecVersion.SPEC_2025 && !style.supportsSpec2025 -> ColorSpec.SpecVersion.SPEC_2021
+        else -> this
+    }
+
 object ThemeController {
-    fun getAppSettings(context: Context): AppSettings {
-        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        val uiMode = prefs.getString("ui_mode", UiMode.DEFAULT_VALUE) ?: UiMode.DEFAULT_VALUE
-        var colorModeValue = prefs.getInt("color_mode", ColorMode.SYSTEM.value)
+    fun getAppSettings(repo: SettingsRepository = SettingsRepositoryImpl()): AppSettings {
+        val uiMode = repo.uiMode
+        var colorModeValue = repo.themeMode
 
         if (uiMode == "miuix") {
-            val miuixMonet = prefs.getBoolean("miuix_monet", false)
+            val miuixMonet = repo.miuixMonet
             val colorMode = ColorMode.fromValue(colorModeValue)
             colorModeValue = if (!miuixMonet && colorMode.isMonet) {
                 colorMode.toNonMonetMode()
@@ -70,41 +96,39 @@ object ThemeController {
         }
 
         val colorMode = ColorMode.fromValue(colorModeValue)
-        val keyColor = prefs.getInt("key_color", 0)
-        val paletteStyleStr = prefs.getString("color_style", PaletteStyle.TonalSpot.name)
+        val keyColor = repo.keyColor
+        val paletteStyleStr = repo.colorStyle
         val paletteStyle = try {
-            PaletteStyle.valueOf(paletteStyleStr!!)
+            PaletteStyle.valueOf(paletteStyleStr)
         } catch (_: Exception) {
             PaletteStyle.TonalSpot
         }
-        val colorSpecStr = prefs.getString("color_spec", ColorSpec.SpecVersion.Default.name)
+        val colorSpecStr = repo.colorSpec
         val colorSpec = try {
-            ColorSpec.SpecVersion.valueOf(colorSpecStr!!)
+            ColorSpec.SpecVersion.valueOf(colorSpecStr)
         } catch (_: Exception) {
-            ColorSpec.SpecVersion.Default
+            ColorSpec.SpecVersion.SPEC_2025
         }
 
-        return AppSettings(colorMode, keyColor, paletteStyle, colorSpec)
+        return AppSettings(colorMode, keyColor, paletteStyle, colorSpec, repo.miuixPureBlack)
     }
 }
 
 @Composable
 fun TemplateTheme(
-    appSettings: AppSettings? = null,
+    appSettings: AppSettings = ThemeController.getAppSettings(),
     uiMode: UiMode = LocalUiMode.current,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val currentAppSettings = appSettings ?: ThemeController.getAppSettings(context)
 
     when (uiMode) {
         UiMode.Miuix -> MiuixTemplateTheme(
-            appSettings = currentAppSettings,
+            appSettings = appSettings,
             content = content
         )
 
         UiMode.Material -> MaterialTemplateTheme(
-            appSettings = currentAppSettings,
+            appSettings = appSettings,
             content = content
         )
     }
@@ -120,11 +144,8 @@ fun isInDarkTheme(): Boolean {
     }
 }
 
-
 val LocalColorMode = staticCompositionLocalOf { 0 }
 
 val LocalEnableBlur = staticCompositionLocalOf { false }
 
 val LocalEnableFloatingBottomBar = staticCompositionLocalOf { false }
-
-val LocalEnableFloatingBottomBarBlur = staticCompositionLocalOf { false }

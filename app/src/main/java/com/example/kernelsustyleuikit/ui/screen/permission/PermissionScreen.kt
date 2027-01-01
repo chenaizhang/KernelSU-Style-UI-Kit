@@ -1,5 +1,12 @@
 package com.example.kernelsustyleuikit.ui.screen.permission
 
+import androidx.compose.foundation.layout.size
+import com.example.kernelsustyleuikit.ui.util.overScrollTopAppBar
+import com.example.kernelsustyleuikit.ui.util.shouldShowSplitPane
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +46,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import com.example.kernelsustyleuikit.ui.component.material.ExpressiveScaffold
+import com.example.kernelsustyleuikit.ui.component.material.expressiveTopAppBarColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -49,7 +57,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -69,22 +76,17 @@ import com.example.kernelsustyleuikit.ui.LocalUiMode
 import com.example.kernelsustyleuikit.ui.UiMode
 import com.example.kernelsustyleuikit.ui.navigation3.LocalNavigator
 import com.example.kernelsustyleuikit.ui.theme.LocalEnableBlur
-import com.example.kernelsustyleuikit.ui.util.BlurredBar
 import com.example.kernelsustyleuikit.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
@@ -139,29 +141,30 @@ private fun PermissionScreenMiuix(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
-    val barColor = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
     MiuixScaffold(
         topBar = {
-            BlurredBar(backdrop) {
-                MiuixTopAppBar(
-                    color = barColor,
-                    title = stringResource(R.string.permission_section),
-                    navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            GlassTopAppBar(
+                backdrop = backdrop,
+                progressiveBlur = true,
+                expandable = !shouldShowSplitPane(),
+                title = stringResource(R.string.permission_section),
+                navigationIcon = {
+                    GlassIconButton(
+                        onClick = onBack
+                    ) {
+                        val layoutDirection = LocalLayoutDirection.current
+                        MiuixIcon(
+                            modifier = Modifier.size(28.dp).graphicsLayer {
+                                if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                            },
+                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onBackground
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+            )
         },
         popupHost = { },
         contentWindowInsets =
@@ -172,7 +175,7 @@ private fun PermissionScreenMiuix(
                 modifier = Modifier
                     .fillMaxHeight()
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollTopAppBar(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
@@ -308,7 +311,7 @@ private fun PermissionScreenMaterial(
         scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
     }
 
-    Scaffold(
+    ExpressiveScaffold(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.permission_section)) },
@@ -317,10 +320,7 @@ private fun PermissionScreenMaterial(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors = expressiveTopAppBarColors(),
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior,
             )

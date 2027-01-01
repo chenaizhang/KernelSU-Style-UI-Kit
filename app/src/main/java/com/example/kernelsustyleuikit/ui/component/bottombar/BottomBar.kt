@@ -9,14 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import com.example.kernelsustyleuikit.ui.LocalUiMode
 import com.example.kernelsustyleuikit.ui.UiMode
+import com.example.kernelsustyleuikit.ui.util.shouldShowSplitPane
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -24,7 +23,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 class MainPagerState(
     val pagerState: PagerState,
     private val coroutineScope: CoroutineScope,
-    private val animatePageChanges: Boolean,
+    private val animatePageChanges: () -> Boolean,
 ) {
     var selectedPage by mutableIntStateOf(pagerState.currentPage)
         private set
@@ -45,7 +44,7 @@ class MainPagerState(
         navJob = coroutineScope.launch {
             val myJob = coroutineContext.job
             try {
-                if (animatePageChanges) {
+                if (animatePageChanges()) {
                     pagerState.springAnimateToPage(targetIndex)
                 } else {
                     pagerState.scrollToPage(targetIndex)
@@ -72,21 +71,17 @@ class MainPagerState(
 fun rememberMainPagerState(
     pagerState: PagerState,
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
-    animatePageChanges: Boolean = true,
+    animatePageChanges: () -> Boolean = { true },
 ): MainPagerState {
-    return remember(pagerState, coroutineScope, animatePageChanges) {
-        MainPagerState(pagerState, coroutineScope, animatePageChanges)
+    val latest = androidx.compose.runtime.rememberUpdatedState(animatePageChanges)
+    return remember(pagerState, coroutineScope) {
+        MainPagerState(pagerState, coroutineScope) { latest.value() }
     }
 }
 
 @Composable
 fun useNavigationRail(enableFloatingBottomBar: Boolean): Boolean {
-    val windowSize = LocalWindowInfo.current.containerSize
-    val deviceDensity = LocalResources.current.displayMetrics.density
-    val widthDp = windowSize.width / deviceDensity
-    val heightDp = windowSize.height / deviceDensity
-    val wideWindow = widthDp >= 840f || (widthDp >= 600f && heightDp / widthDp < 1.2f)
-    return wideWindow && !(LocalUiMode.current == UiMode.Miuix && enableFloatingBottomBar)
+    return shouldShowSplitPane() && !(LocalUiMode.current == UiMode.Miuix && enableFloatingBottomBar)
 }
 
 @Composable
@@ -98,15 +93,5 @@ fun BottomBar(
     when (LocalUiMode.current) {
         UiMode.Miuix -> BottomBarMiuix(blurBackdrop, backdrop, modifier)
         UiMode.Material -> BottomBarMaterial()
-    }
-}
-
-@Composable
-fun SideRail(
-    modifier: Modifier = Modifier,
-) {
-    when (LocalUiMode.current) {
-        UiMode.Miuix -> NavigationRailMiuix(modifier)
-        UiMode.Material -> NavigationRailMaterial(modifier)
     }
 }

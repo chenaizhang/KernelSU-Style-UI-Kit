@@ -1,5 +1,18 @@
 package com.example.kernelsustyleuikit.ui
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainWidth
+import com.example.kernelsustyleuikit.ui.component.bottombar.NavigationRailMaterial
+import com.example.kernelsustyleuikit.ui.component.bottombar.NavigationRailMiuix
+import com.example.kernelsustyleuikit.ui.component.bottombar.WithMiuixPageRailInsets
+import com.example.kernelsustyleuikit.ui.component.bottombar.rememberMaterialNavigationRailState
+import com.example.kernelsustyleuikit.ui.component.bottombar.rememberMiuixNavigationRailState
+import com.example.kernelsustyleuikit.ui.component.dialog.GlassModalFocusHost
+import com.example.kernelsustyleuikit.ui.util.LocalPageBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -46,7 +59,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.kernelsustyleuikit.ui.component.bottombar.BottomBar
 import com.example.kernelsustyleuikit.ui.component.bottombar.MainPagerState
-import com.example.kernelsustyleuikit.ui.component.bottombar.SideRail
 import com.example.kernelsustyleuikit.ui.component.bottombar.rememberMainPagerState
 import com.example.kernelsustyleuikit.ui.component.bottombar.useNavigationRail
 import com.example.kernelsustyleuikit.ui.navigation3.LocalNavigator
@@ -62,7 +74,6 @@ import com.example.kernelsustyleuikit.ui.theme.TemplateTheme
 import com.example.kernelsustyleuikit.ui.theme.LocalColorMode
 import com.example.kernelsustyleuikit.ui.theme.LocalEnableBlur
 import com.example.kernelsustyleuikit.ui.theme.LocalEnableFloatingBottomBar
-import com.example.kernelsustyleuikit.ui.theme.LocalEnableFloatingBottomBarBlur
 import com.example.kernelsustyleuikit.ui.util.rememberBlurBackdrop
 import com.example.kernelsustyleuikit.ui.util.rememberContentReady
 import com.example.kernelsustyleuikit.ui.viewmodel.MainActivityViewModel
@@ -123,7 +134,6 @@ class MainActivity : ComponentActivity() {
                 LocalColorMode provides appSettings.colorMode.value,
                 LocalEnableBlur provides uiState.enableBlur,
                 LocalEnableFloatingBottomBar provides uiState.enableFloatingBottomBar,
-                LocalEnableFloatingBottomBarBlur provides uiState.enableFloatingBottomBarBlur,
                 LocalUiMode provides uiMode,
             ) {
                 TemplateTheme(appSettings = appSettings, uiMode = uiMode) {
@@ -162,8 +172,21 @@ class MainActivity : ComponentActivity() {
                     }
 
                     when (uiMode) {
-                        UiMode.Material -> androidx.compose.material3.Scaffold { navDisplay() }
-                        UiMode.Miuix -> Scaffold { navDisplay() }
+                        UiMode.Material -> androidx.compose.material3.Scaffold(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ) { navDisplay() }
+                        UiMode.Miuix -> {
+                            val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
+                            Scaffold {
+                                CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                                    GlassModalFocusHost(activeDestination = navigator.current()) {
+                                        Box(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier) {
+                                            navDisplay()
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -184,29 +207,51 @@ val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("Loca
 @Composable
 fun MainScreen(
     initialPage: Int = 0,
-    pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxisInterceptor.ordinal,
+    pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxis.ordinal,
     onPageChanged: (Int) -> Unit = {},
 ) {
     val navController = LocalNavigator.current
     val enableBlur = LocalEnableBlur.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
-    val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
-    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { MainPagerConfig.PAGE_COUNT })
-    val mainPagerState = rememberMainPagerState(pagerState, animatePageChanges = !useNavigationRail)
-    val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) { PagerInterceptionMode.Native }
-    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
     val uiMode = LocalUiMode.current
+    val glassRailState = if (useNavigationRail && uiMode == UiMode.Miuix) {
+        rememberMiuixNavigationRailState()
+    } else {
+        null
+    }
+    val materialRailState = if (useNavigationRail && uiMode == UiMode.Material) {
+        rememberMaterialNavigationRailState()
+    } else {
+        null
+    }
+    val railAnimating: (() -> Boolean)? = remember(glassRailState, materialRailState) {
+        when {
+            glassRailState != null -> ({ glassRailState.progress != if (glassRailState.expanded) 1f else 0f })
+            materialRailState != null -> ({ materialRailState.isAnimating })
+            else -> null
+        }
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { MainPagerConfig.PAGE_COUNT },
+    )
+    val mainPagerState = rememberMainPagerState(
+        pagerState = pagerState,
+        animatePageChanges = { glassRailState?.let { !it.expanded } ?: !useNavigationRail },
+    )
+    val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) {
+        PagerInterceptionMode.Native
+    }
+    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
+
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
     }
-    val blurBackdrop = rememberBlurBackdrop(enableBlur)
+    val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
 
-    val backdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
 
     val settledPage = mainPagerState.pagerState.settledPage
     LaunchedEffect(settledPage) {
@@ -224,12 +269,21 @@ fun MainScreen(
         LocalMainPagerState provides mainPagerState
     ) {
         val contentReady = rememberContentReady()
+        val pagerFlingBehavior = flingBehavior(
+            state = mainPagerState.pagerState,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+        )
         val pagerContent = @Composable { bottomInnerPadding: Dp ->
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     modifier = Modifier
-                        .pagerGestureOverride(pagerState = mainPagerState.pagerState, mode = pagerMode)
-                        .then(if (enableFloatingBottomBar && enableFloatingBottomBarBlur) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .then(if (uiMode == UiMode.Miuix) Modifier.focusRestorer() else Modifier)
+                        .pagerGestureOverride(
+                            pagerState = mainPagerState.pagerState,
+                            flingBehavior = pagerFlingBehavior,
+                            mode = pagerMode,
+                        )
+                        .then(if (uiMode == UiMode.Miuix && enableFloatingBottomBar && isRuntimeShaderSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
@@ -242,15 +296,14 @@ fun MainScreen(
                             orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                         )
                     },
-                    flingBehavior = flingBehavior(
-                        state = mainPagerState.pagerState,
-                        snapAnimationSpec = PagerNavigationSpringSpec,
-                    ),
+                    flingBehavior = pagerFlingBehavior,
                 ) { page ->
                     val isCurrentPage = page == settledPage
-                    when (page) {
-                        0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                        1 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                    MainPagerPage(page, uiMode, railAnimating) {
+                        when (page) {
+                            0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
+                            1 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
+                        }
                     }
                 }
             }
@@ -262,9 +315,13 @@ fun MainScreen(
             val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
             when (uiMode) {
-                UiMode.Material -> androidx.compose.material3.Scaffold {
+                UiMode.Material -> androidx.compose.material3.Scaffold(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ) {
                     Row {
-                        SideRail()
+                        if (materialRailState != null) {
+                            NavigationRailMaterial(materialRailState)
+                        }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -275,16 +332,11 @@ fun MainScreen(
                     }
                 }
 
-                UiMode.Miuix -> Scaffold { _ ->
-                    Row {
-                        SideRail()
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .consumeWindowInsets(startInsets)
-                        ) {
-                            pagerContent(navBarBottomPadding)
-                        }
+                UiMode.Miuix -> Scaffold(popupHost = {}) { _ ->
+                    if (glassRailState != null) {
+                        NavigationRailMiuix(glassRailState) { pagerContent(navBarBottomPadding) }
+                    } else {
+                        pagerContent(navBarBottomPadding)
                     }
                 }
             }
@@ -302,17 +354,63 @@ fun MainScreen(
             }
 
             when (uiMode) {
-                UiMode.Material -> androidx.compose.material3.Scaffold(bottomBar = bottomBar) { innerPadding ->
+                UiMode.Material -> androidx.compose.material3.Scaffold(
+                    bottomBar = bottomBar,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ) { innerPadding ->
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
 
-                UiMode.Miuix -> Scaffold(bottomBar = bottomBar) { innerPadding ->
+                UiMode.Miuix -> Scaffold(bottomBar = bottomBar, popupHost = {}) { innerPadding ->
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
             }
         }
     }
 }
+
+@Composable
+private fun MainPagerPage(
+    page: Int,
+    uiMode: UiMode,
+    railAnimating: (() -> Boolean)?,
+    content: @Composable () -> Unit,
+) {
+    if (railAnimating == null) {
+        content()
+        return
+    }
+
+    val pagerState = LocalMainPagerState.current.pagerState
+    val freeze = remember(pagerState, page, railAnimating) {
+        derivedStateOf {
+            kotlin.math.abs(page - pagerState.currentPage - pagerState.currentPageOffsetFraction) >= 1f && railAnimating()
+        }
+    }
+    // Update preloaded pages at rest, before the next swipe can expose their old layout.
+    val shouldFreeze = remember(freeze) { { freeze.value } }
+    when (uiMode) {
+        UiMode.Miuix -> WithMiuixPageRailInsets(shouldFreeze, content)
+        UiMode.Material -> Box(remember(shouldFreeze) { Modifier.keepPageWidthWhileFrozen(shouldFreeze) }) { content() }
+    }
+}
+
+private fun Modifier.keepPageWidthWhileFrozen(freeze: () -> Boolean): Modifier {
+    var lastWidth: Constraints? = null
+    return clipToBounds().layout { measurable, constraints ->
+        val held = lastWidth
+        val used = if (freeze() && held != null) {
+            constraints.copy(minWidth = held.minWidth, maxWidth = held.maxWidth)
+        } else {
+            constraints.also { lastWidth = it }
+        }
+        val placeable = measurable.measure(used)
+        layout(constraints.constrainWidth(placeable.width), placeable.height) {
+            placeable.placeRelative(0, 0)
+        }
+    }
+}
+
 
 @Composable
 private fun MainScreenBackHandler(

@@ -21,7 +21,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,6 +45,7 @@ import com.example.kernelsustyleuikit.BuildConfig
 import com.example.kernelsustyleuikit.R
 import com.example.kernelsustyleuikit.ui.component.dialog.rememberLoadingDialog
 import com.example.kernelsustyleuikit.ui.util.getBugreportFile
+import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

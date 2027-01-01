@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.UserManager
+import android.util.Log
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import okhttp3.Cache
@@ -23,7 +24,7 @@ class TemplateApplication : Application(), ViewModelStoreOwner {
                 val method = applicationInfoClass.getDeclaredMethod("setEnableOnBackInvokedCallback", Boolean::class.javaPrimitiveType)
                 method.isAccessible = true
                 method.invoke(appInfo, enable)
-            }
+            }.onFailure { Log.w("TemplateApplication", "Cannot apply predictive back preference", it) }
         }
     }
 

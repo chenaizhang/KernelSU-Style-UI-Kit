@@ -52,13 +52,13 @@ class TemplateConfigurationTest {
             R.string.home_sample_notification,
             R.string.search,
             R.string.clear_search,
-            R.string.markdown_commit_suggestion,
+            R.string.settings_theme_pure_black,
         )
-        val english = listOf("This is a sample notification", "Search", "Clear search", "Commit")
-        val traditional = listOf("這是一則範例通知", "搜尋", "清除搜尋內容", "提交")
+        val english = listOf("This is a sample notification", "Search", "Clear search", "Pure black background")
+        val traditional = listOf("這是一則範例通知", "搜尋", "清除搜尋內容", "純黑背景")
         val cases = mapOf(
             "en-US" to english,
-            "zh-CN" to listOf("这是一条示例通知", "搜索", "清除搜索内容", "提交"),
+            "zh-CN" to listOf("这是一条示例通知", "搜索", "清除搜索内容", "纯黑背景"),
             "zh-TW" to traditional,
             "zh-HK" to traditional,
             "fr-FR" to english,

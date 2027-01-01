@@ -4,11 +4,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.provider.MediaStore
-import android.view.View
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.inspector.WindowInspector
-import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,16 +19,16 @@ import com.example.kernelsustyleuikit.R
 import com.example.kernelsustyleuikit.permission.PermissionState
 import com.example.kernelsustyleuikit.ui.LocalUiMode
 import com.example.kernelsustyleuikit.ui.UiMode
+import com.example.kernelsustyleuikit.ui.component.dialog.GlassModalFocusHost
+import top.yukonga.miuix.kmp.basic.Scaffold
 import com.example.kernelsustyleuikit.ui.theme.AppSettings
 import com.example.kernelsustyleuikit.ui.theme.ColorMode
 import com.example.kernelsustyleuikit.ui.theme.LocalColorMode
 import com.example.kernelsustyleuikit.ui.theme.TemplateTheme
 import com.example.kernelsustyleuikit.ui.util.LatestVersionInfo
-import com.materialkolor.PaletteStyle
+import com.example.kernelsustyleuikit.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicReference
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,37 +86,8 @@ class HomeUpdateCardTest {
         capture("$imagePrefix-update-home")
 
         click(notice())
-        await { node(dialogTitle) != null && onMain { currentWebView() != null } }
-        val view = onMain { requireNotNull(currentWebView()) }
-        val result = AtomicReference<JSONObject?>()
-        await {
-            onMain {
-                view.evaluateJavascript("""
-                    (function() {
-                        if (!document.body || !document.querySelector('h1')) return null;
-                        return {
-                            heading: document.querySelector('h1').textContent,
-                            strong: document.querySelector('strong')?.textContent,
-                            listItems: document.querySelectorAll('li').length,
-                            code: document.querySelector('pre code')?.textContent.trim(),
-                            tables: document.querySelectorAll('table').length,
-                            complete: document.body.textContent.includes('End of changelog')
-                        };
-                    })()
-                """.trimIndent()) { value ->
-                    result.set(runCatching { JSONObject(value) }.getOrNull())
-                }
-            }
-            result.get()?.optBoolean("complete") == true
-        }
-        val rendered = requireNotNull(result.get())
-        assertEquals("Release 0.1.2", rendered.getString("heading"))
-        assertEquals("Important", rendered.getString("strong"))
-        assertEquals(2, rendered.getInt("listItems"))
-        assertEquals("versionCode = 102", rendered.getString("code"))
-        assertEquals(1, rendered.getInt("tables"))
-        await { node("Release 0.1.2") != null }
-        // Let the loading crossfade and dialog resize finish before visual verification.
+        await { node(dialogTitle) != null && node("Release 0.1.2") != null }
+        assertTrue(requireNotNull(node("Important")).isVisibleToUser)
         instrumentation.waitForIdleSync()
         SystemClock.sleep(500)
         assertTrue(requireNotNull(node(updateLabel)).isVisibleToUser)
@@ -128,7 +95,7 @@ class HomeUpdateCardTest {
         capture("$imagePrefix-update-dialog")
 
         val scrollable = requireNotNull(instrumentation.uiAutomation.rootInActiveWindow?.let { root ->
-            findNode(root) { it.isScrollable && it.className?.toString() != WebView::class.java.name }
+            findNode(root) { it.isScrollable }
         })
         assertTrue("Long logs must be scrollable", scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
         assertTrue(requireNotNull(node(updateLabel)).isVisibleToUser)
@@ -150,7 +117,6 @@ class HomeUpdateCardTest {
         await { openedUrls.size == 1 }
         assertEquals(listOf(downloadUrl), openedUrls.toList())
         assertNull(node(dialogTitle))
-        assertNull(onMain { currentWebView() })
     }
 
     private fun verifyNoUpdate(mode: UiMode) {
@@ -192,12 +158,16 @@ class HomeUpdateCardTest {
                     LocalDensity provides Density(systemDensity.density, fontScale = 1f),
                 ) {
                     TemplateTheme(
-                        appSettings = AppSettings(colorMode, 0, PaletteStyle.TonalSpot, ColorSpec.SpecVersion.Default),
+                        appSettings = AppSettings(colorMode, 0, PaletteStyle.TonalSpot, ColorSpec.SpecVersion.SPEC_2025),
                         uiMode = mode,
                     ) {
                         val actions = HomeActions({}, { openedUrls.add(it) })
                         when (mode) {
-                            UiMode.Miuix -> HomePagerMiuix(state.value, PermissionState(), actions, 0.dp)
+                            UiMode.Miuix -> Scaffold {
+                                GlassModalFocusHost {
+                                    HomePagerMiuix(state.value, PermissionState(), actions, 0.dp)
+                                }
+                            }
                             UiMode.Material -> HomePagerMaterial(state.value, PermissionState(), actions, 0.dp)
                         }
                     }
@@ -247,22 +217,6 @@ class HomeUpdateCardTest {
         return null
     }
 
-    private fun currentWebView(): WebView? = WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findWebView)
-
-    private fun findWebView(view: View): WebView? {
-        if (view is WebView) return view
-        if (view is ViewGroup) {
-            for (index in 0 until view.childCount) findWebView(view.getChildAt(index))?.let { return it }
-        }
-        return null
-    }
-
-    private fun <T> onMain(block: () -> T): T {
-        var result: Result<T>? = null
-        instrumentation.runOnMainSync { result = runCatching(block) }
-        return requireNotNull(result).getOrThrow()
-    }
-
     private fun capture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("captureScreenshots") != "true") return
         val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
@@ -285,8 +239,8 @@ class HomeUpdateCardTest {
         val deadline = SystemClock.uptimeMillis() + 15_000
         while (!condition()) {
             if (SystemClock.uptimeMillis() >= deadline) {
-                runCatching { capture("update-timeout") }
-                error("Timed out waiting for update UI")
+                val cause = runCatching { capture("update-timeout") }.exceptionOrNull()
+                throw AssertionError("Timed out waiting for update UI", cause)
             }
             SystemClock.sleep(50)
         }

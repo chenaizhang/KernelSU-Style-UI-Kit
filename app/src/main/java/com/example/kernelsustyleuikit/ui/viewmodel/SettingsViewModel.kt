@@ -34,7 +34,7 @@ class SettingsViewModel(
             val pagerInterceptionMode = repo.pagerInterceptionMode
             val enableBlur = repo.enableBlur
             val enableFloatingBottomBar = repo.enableFloatingBottomBar
-            val enableFloatingBottomBarBlur = repo.enableFloatingBottomBarBlur
+            val miuixPureBlack = repo.miuixPureBlack
             val pageScale = repo.pageScale
             val colorStyle = repo.colorStyle
             val colorSpec = repo.colorSpec
@@ -52,7 +52,7 @@ class SettingsViewModel(
                     pagerInterceptionMode = pagerInterceptionMode,
                     enableBlur = enableBlur,
                     enableFloatingBottomBar = enableFloatingBottomBar,
-                    enableFloatingBottomBarBlur = enableFloatingBottomBarBlur,
+                    miuixPureBlack = miuixPureBlack,
                     pageScale = pageScale,
                     colorStyle = colorStyle,
                     colorSpec = colorSpec,
@@ -151,7 +151,7 @@ class SettingsViewModel(
     }
 
     fun setPagerInterceptionMode(mode: Int) {
-        val effectiveMode = mode.coerceIn(0, 2)
+        val effectiveMode = if (mode == 1) 1 else 0
         repo.pagerInterceptionMode = effectiveMode
         _uiState.update { it.copy(pagerInterceptionMode = effectiveMode) }
     }
@@ -166,9 +166,9 @@ class SettingsViewModel(
         _uiState.update { it.copy(enableFloatingBottomBar = enabled) }
     }
 
-    fun setEnableFloatingBottomBarBlur(enabled: Boolean) {
-        repo.enableFloatingBottomBarBlur = enabled
-        _uiState.update { it.copy(enableFloatingBottomBarBlur = enabled) }
+    fun setMiuixPureBlack(enabled: Boolean) {
+        repo.miuixPureBlack = enabled
+        _uiState.update { it.copy(miuixPureBlack = enabled) }
     }
 
     fun setPageScale(scale: Float) {

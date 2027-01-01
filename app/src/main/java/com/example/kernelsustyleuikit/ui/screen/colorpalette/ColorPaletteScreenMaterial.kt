@@ -2,16 +2,11 @@ package com.example.kernelsustyleuikit.ui.screen.colorpalette
 
 import android.annotation.SuppressLint
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +21,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.captionBar
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -36,20 +31,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.filled.Brightness1
 import androidx.compose.material.icons.filled.Brightness3
 import androidx.compose.material.icons.filled.Brightness4
 import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DesignServices
@@ -58,27 +51,28 @@ import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -90,18 +84,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextOverflow
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.rememberDynamicColorScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import com.example.kernelsustyleuikit.R
 import com.example.kernelsustyleuikit.ui.component.bottombar.useNavigationRail
+import com.example.kernelsustyleuikit.ui.component.material.ExpressiveScaffold
+import com.example.kernelsustyleuikit.ui.component.material.ExpressiveToggleButton
 import com.example.kernelsustyleuikit.ui.component.material.SegmentedColumn
 import com.example.kernelsustyleuikit.ui.component.material.SegmentedDropdownItem
 import com.example.kernelsustyleuikit.ui.component.material.SegmentedSwitchItem
 import com.example.kernelsustyleuikit.ui.component.material.TonalCard
+import com.example.kernelsustyleuikit.ui.component.material.TopBarBackButton
+import com.example.kernelsustyleuikit.ui.component.material.expressiveTopAppBarColors
+import com.example.kernelsustyleuikit.ui.theme.ColorButtonPalette
 import com.example.kernelsustyleuikit.ui.theme.ColorMode
+import com.example.kernelsustyleuikit.ui.theme.PaletteStyle
+import com.example.kernelsustyleuikit.ui.theme.computeColorButtonPalette
 import com.example.kernelsustyleuikit.ui.theme.keyColorOptions
+import com.example.kernelsustyleuikit.ui.theme.resolveDefaultSeedColor
+import com.example.kernelsustyleuikit.ui.theme.toColorButtonPalette
 
 @Composable
 fun ColorPaletteScreenMaterial(
@@ -115,24 +120,16 @@ fun ColorPaletteScreenMaterial(
     val colorStyle = state.currentPaletteStyle
     val colorSpec = state.currentColorSpec
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        scrollBehavior.state.heightOffset = scrollBehavior.state.heightOffsetLimit
-    }
-
-    Scaffold(
+    ExpressiveScaffold(
         topBar = {
             LargeFlexibleTopAppBar(
                 navigationIcon = {
-                    IconButton(
-                        onClick = actions.onBack
-                    ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+                    TopBarBackButton(onClick = actions.onBack)
                 },
                 title = { Text(stringResource(R.string.settings_theme)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
-                ),
+                colors = expressiveTopAppBarColors(),
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior
             )
@@ -141,62 +138,73 @@ fun ColorPaletteScreenMaterial(
     ) { paddingValues ->
         val navBars = WindowInsets.navigationBars.asPaddingValues()
         val captionBar = WindowInsets.captionBar.asPaddingValues()
+        val isDark = currentColorMode.isDark || currentColorMode.isSystem && isSystemInDarkTheme()
+        val isAmoled = currentColorMode.isAmoled
+        val defaultSeed = remember(context, isDark) { resolveDefaultSeedColor(context, isDark) }
+        var swatches by remember { mutableStateOf<Map<Int, ColorButtonPalette>>(emptyMap()) }
 
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val isDark = currentColorMode.isDark || currentColorMode.isSystem && isSystemInDarkTheme()
-            ThemePreviewCard(
-                keyColor = currentKeyColor,
-                isDark = isDark,
-                paletteStyle = colorStyle,
-                colorSpec = colorSpec,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item {
-                    ColorButtonMaterial(
-                        color = Color.Unspecified,
-                        isSelected = currentKeyColor == 0,
-                        isDark = isDark,
-                        paletteStyle = colorStyle,
-                        colorSpec = colorSpec,
-                        onClick = {
-                            actions.onSetKeyColor(0)
+        LaunchedEffect(defaultSeed, isDark, isAmoled, colorStyle, colorSpec) {
+            swatches = withContext(Dispatchers.Default) {
+                coroutineScope {
+                    val seeds = ArrayList<Pair<Int, Color>>(keyColorOptions.size + 1).apply {
+                        add(0 to defaultSeed)
+                        keyColorOptions.forEach { add(it to Color(it)) }
+                    }
+                    seeds.map { [key, seed] ->
+                        async {
+                            key to computeColorButtonPalette(
+                                seedColor = seed,
+                                isDark = isDark,
+                                isAmoled = isAmoled,
+                                paletteStyle = colorStyle,
+                                colorSpec = colorSpec,
+                            )
                         }
-                    )
+                    }.awaitAll().toMap()
                 }
+            }
+        }
 
-                items(keyColorOptions) { color ->
-                    ColorButtonMaterial(
-                        color = Color(color),
-                        isSelected = currentKeyColor == color,
-                        isDark = isDark,
-                        paletteStyle = colorStyle,
-                        colorSpec = colorSpec,
-                        onClick = {
-                            actions.onSetKeyColor(color)
-                        }
-                    )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            item {
+                ThemePreviewCard()
+            }
+
+            item {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item(key = 0) {
+                        ColorButtonMaterial(
+                            palette = swatches[0],
+                            isSelected = currentKeyColor == 0,
+                            onClick = {
+                                actions.onSetKeyColor(0)
+                            }
+                        )
+                    }
+
+                    items(keyColorOptions, key = { it }) { color ->
+                        ColorButtonMaterial(
+                            palette = swatches[color],
+                            isSelected = currentKeyColor == color,
+                            onClick = {
+                                actions.onSetKeyColor(color)
+                            }
+                        )
+                    }
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            item {
                 val options = listOf(
                     listOf(ColorMode.SYSTEM) to stringResource(R.string.settings_theme_mode_system),
                     listOf(ColorMode.LIGHT) to stringResource(R.string.settings_theme_mode_light),
@@ -204,46 +212,55 @@ fun ColorPaletteScreenMaterial(
                     listOf(ColorMode.DARK_AMOLED) to stringResource(R.string.settings_theme_mode_dark)
                 )
 
-                options.chunked(4).forEach { rowOptions ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                    ) {
-                        rowOptions.forEachIndexed { index, (modes, label) ->
-                            ToggleButton(
-                                checked = currentColorMode in modes,
-                                onCheckedChange = {
-                                    if (it) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                        actions.onSetColorMode(modes.first())
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .semantics { role = Role.RadioButton },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    rowOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = when (modes.first()) {
-                                        ColorMode.SYSTEM -> Icons.Filled.Brightness4
-                                        ColorMode.LIGHT -> Icons.Filled.Brightness7
-                                        ColorMode.DARK -> Icons.Filled.Brightness3
-                                        ColorMode.DARK_AMOLED -> Icons.Filled.Brightness1
-                                        else -> Icons.Filled.Brightness4
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    options.chunked(4).forEach { rowOptions ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                        ) {
+                            rowOptions.forEachIndexed { index, [modes, label] ->
+                                ExpressiveToggleButton(
+                                    checked = currentColorMode in modes,
+                                    onCheckedChange = {
+                                        if (it) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            actions.onSetColorMode(modes.first())
+                                        }
                                     },
-                                    contentDescription = label
-                                )
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .semantics { role = Role.RadioButton },
+                                    shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        rowOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = when (modes.first()) {
+                                            ColorMode.SYSTEM -> Icons.Filled.Brightness4
+                                            ColorMode.LIGHT -> Icons.Filled.Brightness7
+                                            ColorMode.DARK -> Icons.Filled.Brightness3
+                                            ColorMode.DARK_AMOLED -> Icons.Filled.Brightness1
+                                            else -> Icons.Filled.Brightness4
+                                        },
+                                        contentDescription = label
+                                    )
+                                }
                             }
                         }
                     }
                 }
+            }
 
+            item {
                 SegmentedColumn(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     content = listOf(
                         {
                             val styles = PaletteStyle.entries
@@ -258,12 +275,15 @@ fun ColorPaletteScreenMaterial(
                             )
                         },
                         {
-                            val specs = ColorSpec.SpecVersion.entries
+                            val isCmf = colorStyle == PaletteStyle.Cmf
+                            val specs = if (isCmf) listOf(ColorSpec.SpecVersion.SPEC_2026)
+                            else ColorSpec.SpecVersion.entries.filter { it != ColorSpec.SpecVersion.SPEC_2026 }
                             SegmentedDropdownItem(
                                 icon = Icons.Rounded.DesignServices,
                                 title = stringResource(R.string.settings_color_spec),
                                 items = specs.map { it.name },
                                 selectedIndex = specs.indexOf(colorSpec).coerceAtLeast(0),
+                                enabled = !isCmf,
                                 onItemSelected = { index ->
                                     actions.onSetColorSpec(specs[index].name)
                                 }
@@ -271,10 +291,12 @@ fun ColorPaletteScreenMaterial(
                         }
                     )
                 )
+            }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                item {
                     SegmentedColumn(
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         content = listOf(
                             {
                                 SegmentedSwitchItem(
@@ -288,15 +310,17 @@ fun ColorPaletteScreenMaterial(
                         )
                     )
                 }
+            }
 
+            item {
                 SegmentedColumn(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     content = listOf(
                         {
                             SegmentedSwitchItem(
                                 icon = Icons.Rounded.Swipe,
-                                title = stringResource(R.string.settings_enable_swipe_dismiss),
-                                summary = stringResource(R.string.settings_enable_swipe_dismiss_summary),
+                                title = stringResource(id = R.string.settings_enable_swipe_dismiss),
+                                summary = stringResource(id = R.string.settings_enable_swipe_dismiss_summary),
                                 checked = uiState.enableSwipeDismiss,
                                 onCheckedChange = actions.onSetEnableSwipeDismiss,
                             )
@@ -304,11 +328,10 @@ fun ColorPaletteScreenMaterial(
                         {
                             SegmentedDropdownItem(
                                 icon = Icons.Rounded.ViewCarousel,
-                                title = stringResource(R.string.settings_pager_gesture_mode),
+                                title = stringResource(id = R.string.settings_pager_gesture_mode),
                                 items = listOf(
-                                    stringResource(R.string.settings_pager_gesture_native),
-                                    stringResource(R.string.settings_pager_gesture_cross_axis),
-                                    stringResource(R.string.settings_pager_gesture_ios_like),
+                                    stringResource(id = R.string.settings_pager_gesture_native),
+                                    stringResource(id = R.string.settings_pager_gesture_cross_axis),
                                 ),
                                 selectedIndex = uiState.pagerInterceptionMode,
                                 onItemSelected = actions.onSetPagerInterceptionMode,
@@ -316,15 +339,14 @@ fun ColorPaletteScreenMaterial(
                         },
                     ),
                 )
+            }
 
-                TonalCard(modifier = Modifier.padding(top = 4.dp)) {
+            item {
+                TonalCard(modifier = Modifier.padding(horizontal = 16.dp)) {
                     val sliderState = rememberSliderState(
                         value = uiState.pageScale,
-                        trackRange = 0.8f..1.1f,
+                        trackRange = 0.8f..1.1f
                     )
-                    LaunchedEffect(uiState.pageScale) {
-                        sliderState.value = uiState.pageScale
-                    }
 
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -351,7 +373,7 @@ fun ColorPaletteScreenMaterial(
                                 Text(
                                     text = stringResource(id = R.string.settings_page_scale_summary),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.outline
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(
@@ -363,6 +385,7 @@ fun ColorPaletteScreenMaterial(
 
                         Slider(
                             state = sliderState,
+                            onValueChange = { sliderState.value = it },
                             onValueChangeFinished = { actions.onSetPageScale(sliderState.value) },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -370,59 +393,31 @@ fun ColorPaletteScreenMaterial(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()))
+            item {
+                Spacer(modifier = Modifier.height(16.dp + navBars.calculateBottomPadding() + captionBar.calculateBottomPadding()))
+            }
         }
     }
 }
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
-private fun ThemePreviewCard(
-    keyColor: Int,
-    isDark: Boolean,
-    paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
-    colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
-) {
-    val context = LocalContext.current
+private fun ThemePreviewCard() {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.toFloat()
     val screenHeight = configuration.screenHeightDp.toFloat()
     val screenRatio = screenWidth / screenHeight
     val useRail = useNavigationRail(enableFloatingBottomBar = false)
-    val dynamicColor = keyColor == 0
-
-    val colorScheme = if (dynamicColor) {
-        val baseScheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        rememberDynamicColorScheme(
-            seedColor = Color.Unspecified,
-            isDark = isDark,
-            style = paletteStyle,
-            specVersion = colorSpec,
-            primary = baseScheme.primary,
-            secondary = baseScheme.secondary,
-            tertiary = baseScheme.tertiary,
-            neutral = baseScheme.surface,
-            neutralVariant = baseScheme.surfaceVariant,
-            error = baseScheme.error
-        )
-    } else {
-        rememberDynamicColorScheme(
-            seedColor = Color(keyColor),
-            isDark = isDark,
-            style = paletteStyle,
-            specVersion = colorSpec,
-        )
-
-    }
+    val colorScheme = MaterialTheme.colorScheme
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.4f)
                 .aspectRatio(screenRatio),
-            color = colorScheme.background,
+            color = colorScheme.surfaceContainer,
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(1.dp, color = colorScheme.outlineVariant)
         ) {
             val content: @Composable ColumnScope.() -> Unit = {
                 // top bar
@@ -441,69 +436,73 @@ private fun ThemePreviewCard(
                         Text(
                             text = stringResource(id = R.string.app_name),
                             style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             color = colorScheme.onSurface
                         )
                     }
                 }
 
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.TopStart
-                ) {
-                    val blockScale = ((maxHeight - 14.dp - 2.dp) / 152.dp).coerceIn(0f, 1f)
+                BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    val showInfoCard = maxHeight >= 84.dp
+                    val showLinkCard = maxHeight >= 152.dp
                     Column(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        PreviewBlock(
-                            color = colorScheme.secondaryContainer,
+                        TonalCard(
+                            containerColor = colorScheme.secondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(40.dp * blockScale)
+                                .height(40.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            content = { }
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            repeat(2) {
-                                PreviewBlock(
-                                    color = colorScheme.surfaceContainerHighest,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(34.dp * blockScale)
-                                )
-                            }
+                        if (showInfoCard) {
+                            TonalCard(
+                                containerColor = colorScheme.surfaceBright,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (showLinkCard) 60.dp else 32.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                content = { }
+                            )
                         }
-                        PreviewBlock(
-                            color = colorScheme.surfaceContainerHighest,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp * blockScale)
-                        )
+                        if (showLinkCard) {
+                            TonalCard(
+                                containerColor = colorScheme.surfaceBright,
+                                modifier = Modifier.fillMaxWidth().height(36.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                content = { }
+                            )
+                        }
                     }
                 }
-
             }
 
             if (useRail) {
                 Row {
-                    Column(
-                        modifier = Modifier.fillMaxHeight().width(36.dp).background(colorScheme.surfaceContainer),
-                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Surface(
+                        color = colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxHeight()
                     ) {
-                        Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
-                        PreviewBlock(
-                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(36.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
+                            Icon(Icons.Outlined.Settings, null, tint = colorScheme.onSurfaceVariant)
+                        }
                     }
                     Column(modifier = Modifier.weight(1f)) { content() }
                 }
             } else {
                 Column {
                     content()
+
                     // bottom bar
                     Surface(
                         color = colorScheme.surfaceContainer,
@@ -514,16 +513,14 @@ private fun ThemePreviewCard(
                                 .height(40.dp)
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
-                            )
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Home, null, tint = colorScheme.primary)
+                            }
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Settings, null, tint = colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -533,124 +530,105 @@ private fun ThemePreviewCard(
 }
 
 @Composable
-private fun PreviewBlock(
-    color: Color,
-    modifier: Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(color)
-    )
-}
-
-@Composable
 private fun ColorButtonMaterial(
-    color: Color,
+    palette: ColorButtonPalette?,
     isSelected: Boolean,
-    isDark: Boolean,
-    paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
-    colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val colorScheme = if (color == Color.Unspecified) {
-        val baseScheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        rememberDynamicColorScheme(
-            seedColor = Color.Unspecified,
-            isDark = isDark,
-            style = paletteStyle,
-            specVersion = colorSpec,
-            primary = baseScheme.primary,
-            secondary = baseScheme.secondary,
-            tertiary = baseScheme.tertiary,
-            neutral = baseScheme.surface,
-            neutralVariant = baseScheme.surfaceVariant,
-            error = baseScheme.error
-        )
+    val resolvedPalette = palette ?: if (isSelected) {
+        MaterialTheme.colorScheme.toColorButtonPalette()
     } else {
-        rememberDynamicColorScheme(
-            seedColor = color,
-            isDark = isDark,
-            style = paletteStyle,
-            specVersion = colorSpec,
-        )
+        null
     }
+    val containerColor = resolvedPalette?.surfaceContainer ?: MaterialTheme.colorScheme.surfaceContainer
+    val contentAlphaState = animateFloatAsState(targetValue = if (resolvedPalette != null) 1f else 0f)
+    val selectedProgressState = animateFloatAsState(targetValue = if (isSelected) 1f else 0f)
+    val showCheck by remember { derivedStateOf { selectedProgressState.value > 0f } }
 
-    Surface(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-            onClick()
-        },
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.surfaceContainer,
-        modifier = Modifier.size(72.dp)
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(containerColor)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(48.dp)) {
-                drawArc(
-                    color = colorScheme.primaryContainer,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true
-                )
-                drawArc(
-                    color = colorScheme.tertiaryContainer,
-                    startAngle = 0f,
-                    sweepAngle = 180f,
-                    useCenter = true
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val colors = resolvedPalette ?: return@Canvas
+            val alpha = contentAlphaState.value
+            if (alpha <= 0f) return@Canvas
+
+            val arcSize = 48.dp.toPx()
+            val arcOffset = Offset((size.width - arcSize) / 2f, (size.height - arcSize) / 2f)
+            val arcDim = Size(arcSize, arcSize)
+            drawArc(
+                color = colors.primaryContainer,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = arcOffset,
+                size = arcDim,
+                alpha = alpha,
+            )
+            drawArc(
+                color = colors.tertiaryContainer,
+                startAngle = 0f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = arcOffset,
+                size = arcDim,
+                alpha = alpha,
+            )
+
+            val progress = selectedProgressState.value.coerceIn(0f, 1f)
+            val outerScale = 1f + 0.1f * progress
+
+            val unselectedAlpha = (1f - progress) * alpha
+            if (unselectedAlpha > 0f) {
+                val unselectedScale = outerScale * (0.8f + 0.2f * (1f - progress))
+                drawCircle(
+                    color = colors.primary,
+                    radius = 10.dp.toPx() * unselectedScale,
+                    alpha = unselectedAlpha,
                 )
             }
 
-            val scale by animateFloatAsState(targetValue = if (isSelected) 1.1f else 1.0f)
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedVisibility(
-                    visible = isSelected,
-                    enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                    exit = fadeOut() + scaleOut(targetScale = 0.8f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .border(2.dp, colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(colorScheme.primary, CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = colorScheme.onPrimary,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .size(16.dp)
-                            )
-                        }
-                    }
-                }
-                AnimatedVisibility(
-                    visible = !isSelected,
-                    enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                    exit = fadeOut() + scaleOut(targetScale = 0.8f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .background(colorScheme.primary, CircleShape)
-                    )
-                }
+            val selectedAlpha = progress * alpha
+            if (selectedAlpha > 0f) {
+                val selectedScale = outerScale * (0.8f + 0.2f * progress)
+                drawCircle(
+                    color = colors.primary,
+                    radius = 27.dp.toPx() * selectedScale,
+                    style = Stroke(width = 2.dp.toPx() * selectedScale),
+                    alpha = selectedAlpha,
+                )
+                drawCircle(
+                    color = colors.primary,
+                    radius = 12.dp.toPx() * selectedScale,
+                    alpha = selectedAlpha,
+                )
             }
+        }
+
+        if (resolvedPalette != null && showCheck) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = resolvedPalette.onPrimary,
+                modifier = Modifier
+                    .size(16.dp)
+                    .graphicsLayer {
+                        val progress = selectedProgressState.value.coerceIn(0f, 1f)
+                        val s = (1f + 0.1f * progress) * (0.8f + 0.2f * progress)
+                        scaleX = s
+                        scaleY = s
+                        alpha = progress * contentAlphaState.value
+                    }
+            )
         }
     }
 }

@@ -2,7 +2,7 @@ package com.example.kernelsustyleuikit.data.repository
 
 import android.content.Context
 import androidx.core.content.edit
-import com.materialkolor.PaletteStyle
+import com.example.kernelsustyleuikit.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.example.kernelsustyleuikit.templateApp
 import com.example.kernelsustyleuikit.ui.UiMode
@@ -38,7 +38,7 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putString("color_style", value) }
 
     override var colorSpec: String
-        get() = prefs.getString("color_spec", ColorSpec.SpecVersion.Default.name) ?: ColorSpec.SpecVersion.Default.name
+        get() = prefs.getString("color_spec", ColorSpec.SpecVersion.SPEC_2025.name) ?: ColorSpec.SpecVersion.SPEC_2025.name
         set(value) = prefs.edit { putString("color_spec", value) }
 
     override var enablePredictiveBack: Boolean
@@ -50,8 +50,8 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putBoolean("enable_swipe_dismiss", value) }
 
     override var pagerInterceptionMode: Int
-        get() = prefs.getInt("pager_interception_mode", 1).coerceIn(0, 2)
-        set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
+        get() = prefs.getInt("pager_interception_mode", 1).let { if (it == 1) 1 else 0 }
+        set(value) = prefs.edit { putInt("pager_interception_mode", if (value == 1) 1 else 0) }
 
     override var enableBlur: Boolean
         get() = prefs.getBoolean("enable_blur", true)
@@ -61,9 +61,9 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getBoolean("enable_floating_bottom_bar", true)
         set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar", value) }
 
-    override var enableFloatingBottomBarBlur: Boolean
-        get() = prefs.getBoolean("enable_floating_bottom_bar_blur", true)
-        set(value) = prefs.edit { putBoolean("enable_floating_bottom_bar_blur", value) }
+    override var miuixPureBlack: Boolean
+        get() = prefs.getBoolean("miuix_pure_black", false)
+        set(value) = prefs.edit { putBoolean("miuix_pure_black", value) }
 
     override var navigationRailExpanded: Boolean
         get() = prefs.getBoolean("navigation_rail_expanded", false)

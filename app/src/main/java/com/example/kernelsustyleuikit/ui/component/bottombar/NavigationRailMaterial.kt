@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailState
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
@@ -38,16 +39,7 @@ import com.example.kernelsustyleuikit.data.repository.SettingsRepositoryImpl
 import com.example.kernelsustyleuikit.ui.LocalMainPagerState
 
 @Composable
-fun NavigationRailMaterial(
-    modifier: Modifier = Modifier,
-) {
-    val mainPagerState = LocalMainPagerState.current
-
-    val items = listOf(
-        Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
-        Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
-    )
-
+internal fun rememberMaterialNavigationRailState(): WideNavigationRailState {
     val settingsRepo = remember { SettingsRepositoryImpl() }
     val state = rememberWideNavigationRailState(
         initialValue = if (settingsRepo.navigationRailExpanded) {
@@ -56,12 +48,29 @@ fun NavigationRailMaterial(
             WideNavigationRailValue.Collapsed
         },
     )
+    LaunchedEffect(state.targetValue) {
+        settingsRepo.navigationRailExpanded = state.targetValue == WideNavigationRailValue.Expanded
+    }
+    return state
+}
+
+@Composable
+internal fun NavigationRailMaterial(
+
+    state: WideNavigationRailState,
+    modifier: Modifier = Modifier,
+) {
+    val mainPagerState = LocalMainPagerState.current
+
+    val items = listOf(
+        Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
+
+
+        Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
+    )
+
     val scope = rememberCoroutineScope()
     val expanded = state.targetValue == WideNavigationRailValue.Expanded
-    LaunchedEffect(state.targetValue) {
-        settingsRepo.navigationRailExpanded =
-            state.targetValue == WideNavigationRailValue.Expanded
-    }
 
     WideNavigationRail(
         modifier = modifier.fillMaxHeight(),
@@ -106,6 +115,7 @@ fun NavigationRailMaterial(
                     Icon(
                         imageVector = if (selected) selectedIcon else unselectedIcon,
                         contentDescription = stringResource(label),
+
                     )
                 },
                 label = { Text(stringResource(label)) }
