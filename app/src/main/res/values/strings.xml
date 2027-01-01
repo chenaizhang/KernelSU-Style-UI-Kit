@@ -23,7 +23,6 @@
     <string name="permission_status_ready_title">Permissions Ready</string>
     <string name="permission_status_missing_title">Permissions Required</string>
     <string name="home">Home</string>
-    <string name="confirm">Confirm</string>
     <string name="search">Search</string>
     <string name="clear_search">Clear search</string>
     <string name="settings">Settings</string>
@@ -39,8 +38,6 @@
     <string name="save_log">Save logs</string>
     <string name="log_saved">Logs saved</string>
     <string name="processing">Processing…</string>
-    <string name="markdown_load_failed">Unable to display this content. Close and reopen to try again.</string>
-    <string name="markdown_commit_suggestion">Commit</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_summary">Choose the app theme mode.</string>
     <string name="settings_theme_mode_system">Follow system</string>
@@ -73,15 +70,17 @@
     <string name="settings_enable_blur">Blur</string>
     <string name="settings_enable_blur_summary">Enable blur effect for top and bottom bars.</string>
     <string name="settings_floating_bottom_bar">Floating bottom bar</string>
-    <string name="settings_floating_bottom_bar_summary">Use Apple style floating bottom bar.</string>
-    <string name="settings_enable_glass">Liquid glass</string>
-    <string name="settings_enable_glass_summary">Enable liquid glass effect for floating bottom bar.</string>
+    <string name="settings_bottom_bar_default">Default</string>
+    <string name="settings_theme_pure_black">Pure black background</string>
+    <string name="settings_theme_pure_black_summary">Use a pure black background in dark mode</string>
+    <string name="settings_theme_group_interface">Interface</string>
+    <string name="settings_theme_group_navigation">Navigation</string>
+    <string name="markdown_details">Details</string>
     <string name='settings_enable_swipe_dismiss'>Swipe back gesture</string>
     <string name='settings_enable_swipe_dismiss_summary'>Swipe from the edge to return to the previous page.</string>
     <string name='settings_pager_gesture_mode'>Pager gesture mode</string>
     <string name='settings_pager_gesture_native'>Default</string>
     <string name='settings_pager_gesture_cross_axis'>Cross-axis</string>
-    <string name='settings_pager_gesture_ios_like'>iOS-like</string>
     <string name='nav_rail_expand'>Expand navigation rail</string>
     <string name='nav_rail_collapse'>Collapse navigation rail</string>
 </resources>

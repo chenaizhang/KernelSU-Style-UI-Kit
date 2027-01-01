@@ -19,12 +19,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-
 @Composable
 fun WarningCard(
     message: String,
     modifier: Modifier = Modifier,
-    color: Color? = null,
     level: WarningLevel = WarningLevel.Error,
     onClick: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
@@ -33,11 +31,11 @@ fun WarningCard(
         modifier = modifier,
         onClick = { onClick?.invoke() },
         colors = CardDefaults.defaultColors(
-            color = color ?: level.containerColor(),
+            color = level.containerColor(),
             contentColor = level.contentColor(),
         ),
         showIndication = onClick != null,
-        pressFeedbackType = if (level == WarningLevel.Notice) PressFeedbackType.Sink else PressFeedbackType.Tilt
+        pressFeedbackType = PressFeedbackType.Sink
     ) {
         Row(
             modifier = Modifier
@@ -48,7 +46,6 @@ fun WarningCard(
         ) {
             Text(
                 text = message,
-                color = level.contentColor(),
                 fontSize = 14.sp
             )
             action?.invoke()
@@ -62,10 +59,12 @@ private fun WarningLevel.containerColor(): Color = when {
         WarningLevel.Error -> colorScheme.errorContainer
         WarningLevel.Notice -> colorScheme.tertiaryContainer
     }
+
     isInDarkTheme() -> when (this) {
         WarningLevel.Error -> Color(0xFF310808)
         WarningLevel.Notice -> Color(0xFF3E2F1B)
     }
+
     else -> when (this) {
         WarningLevel.Error -> Color(0xFFF8E2E2)
         WarningLevel.Notice -> Color(0xFFFFF0DB)
@@ -78,6 +77,7 @@ private fun WarningLevel.contentColor(): Color = when {
         WarningLevel.Error -> colorScheme.onErrorContainer
         WarningLevel.Notice -> colorScheme.onTertiaryContainer
     }
+
     else -> when (this) {
         WarningLevel.Error -> Color(0xFFF72727)
         WarningLevel.Notice -> Color(0xFFF5A623)

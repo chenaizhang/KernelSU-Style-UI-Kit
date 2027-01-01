@@ -7,9 +7,9 @@ plugins {
 extra["androidMinSdkVersion"] = 31
 extra["androidTargetSdkVersion"] = 37
 extra["androidCompileSdkVersion"] = 37
-extra["androidCompileSdkVersionMinor"] = 0
+extra["androidCompileSdkVersionMinor"] = 2
 extra["androidBuildToolsVersion"] = "37.0.0"
 extra["androidSourceCompatibility"] = JavaVersion.VERSION_21
 extra["androidTargetCompatibility"] = JavaVersion.VERSION_21
-extra["managerVersionCode"] = 103
-extra["managerVersionName"] = "0.1.3"
+extra["managerVersionCode"] = 200
+extra["managerVersionName"] = "0.2.0"

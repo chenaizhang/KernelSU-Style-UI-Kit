@@ -20,7 +20,7 @@ import com.example.kernelsustyleuikit.ui.theme.ColorMode
 import com.example.kernelsustyleuikit.ui.theme.LocalColorMode
 import com.example.kernelsustyleuikit.ui.theme.TemplateTheme
 import com.example.kernelsustyleuikit.ui.util.LatestVersionInfo
-import com.materialkolor.PaletteStyle
+import com.example.kernelsustyleuikit.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -87,7 +87,7 @@ class HomePermissionCardTest {
                     LocalDensity provides Density(systemDensity.density, fontScale = 1f),
                 ) {
                     TemplateTheme(
-                        appSettings = AppSettings(ColorMode.LIGHT, 0, PaletteStyle.TonalSpot, ColorSpec.SpecVersion.Default),
+                        appSettings = AppSettings(ColorMode.LIGHT, 0, PaletteStyle.TonalSpot, ColorSpec.SpecVersion.SPEC_2025),
                         uiMode = mode,
                     ) {
                         when (mode) {

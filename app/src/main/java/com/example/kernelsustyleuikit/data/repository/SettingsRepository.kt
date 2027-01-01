@@ -13,7 +13,7 @@ interface SettingsRepository {
     var pagerInterceptionMode: Int
     var enableBlur: Boolean
     var enableFloatingBottomBar: Boolean
-    var enableFloatingBottomBarBlur: Boolean
+    var miuixPureBlack: Boolean
     var navigationRailExpanded: Boolean
     var pageScale: Float
 }
