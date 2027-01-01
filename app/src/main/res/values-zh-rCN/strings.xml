@@ -33,12 +33,9 @@
     <string name="settings_enable_predictive_back_summary">启用对预测性返回手势的支持</string>
     <string name="save_log">保存日志</string>
     <string name="log_saved">日志已保存</string>
-    <string name="confirm">确认</string>
     <string name="search">搜索</string>
     <string name="clear_search">清除搜索内容</string>
     <string name="processing">处理中…</string>
-    <string name="markdown_load_failed">无法显示此内容，请关闭后重新打开再试。</string>
-    <string name="markdown_commit_suggestion">提交</string>
     <string name="settings_theme">主题设置</string>
     <string name="settings_theme_summary">自定义更多主题选项</string>
     <string name="settings_theme_mode_system">跟随系统</string>
@@ -71,15 +68,17 @@
     <string name="settings_enable_blur">模糊</string>
     <string name="settings_enable_blur_summary">启用顶栏和底栏的模糊效果</string>
     <string name="settings_floating_bottom_bar">悬浮底栏</string>
-    <string name="settings_floating_bottom_bar_summary">使用 Apple 风格的悬浮底栏</string>
-    <string name="settings_enable_glass">液态玻璃</string>
-    <string name="settings_enable_glass_summary">启用悬浮底栏的液态玻璃效果</string>
+    <string name="settings_bottom_bar_default">默认</string>
+    <string name="settings_theme_pure_black">纯黑背景</string>
+    <string name="settings_theme_pure_black_summary">深色模式下使用纯黑背景</string>
+    <string name="settings_theme_group_interface">界面</string>
+    <string name="settings_theme_group_navigation">导航</string>
+    <string name="markdown_details">详情</string>
     <string name='settings_enable_swipe_dismiss'>横移返回手势</string>
     <string name='settings_enable_swipe_dismiss_summary'>从屏幕边缘横移返回上一页</string>
     <string name='settings_pager_gesture_mode'>页面切换手势</string>
     <string name='settings_pager_gesture_native'>默认</string>
     <string name='settings_pager_gesture_cross_axis'>跨轴拦截</string>
-    <string name='settings_pager_gesture_ios_like'>iOS 风格</string>
     <string name='nav_rail_expand'>展开导航栏</string>
     <string name='nav_rail_collapse'>收起导航栏</string>
 </resources>

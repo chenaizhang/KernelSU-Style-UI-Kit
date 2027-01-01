@@ -8,7 +8,7 @@ Set up your own Android app with KernelSU Style UI Kit.
 
 - Android Studio with support for the project's Android Gradle Plugin.
 - JDK 21.
-- Android SDK Platform 37 and Build Tools 37.0.0.
+- Android SDK Platform 37.2 and Build Tools 37.0.0.
 - An Android 12 (API 31) or newer device or emulator.
 
 Use the Gradle Wrapper included in the repository. On Windows, replace `./gradlew` with `gradlew.bat`.

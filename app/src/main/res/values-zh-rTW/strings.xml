@@ -30,13 +30,10 @@
     <string name="update_changelog">更新說明</string>
     <string name="update">更新</string>
     <string name="save_log">儲存日誌</string>
-    <string name="confirm">確認</string>
     <string name="search">搜尋</string>
     <string name="clear_search">清除搜尋內容</string>
     <string name="log_saved">已儲存運作日誌</string>
     <string name="processing">處理中…</string>
-    <string name="markdown_load_failed">無法顯示此內容，請關閉後重新開啟再試。</string>
-    <string name="markdown_commit_suggestion">提交</string>
     <string name="settings_theme">主題</string>
     <string name="settings_theme_mode_system">跟隨系統</string>
     <string name="settings_theme_mode_light">淺色</string>
@@ -71,9 +68,12 @@
     <string name="settings_enable_blur">模糊</string>
     <string name="settings_enable_blur_summary">啟用頂部列與底部列的模糊效果。</string>
     <string name="settings_floating_bottom_bar">懸浮底部列</string>
-    <string name="settings_floating_bottom_bar_summary">使用 Apple 風格的懸浮底部列。</string>
-    <string name="settings_enable_glass">液態玻璃</string>
-    <string name="settings_enable_glass_summary">為懸浮底部列啟用液態玻璃效果。</string>
+    <string name="settings_bottom_bar_default">預設</string>
+    <string name="settings_theme_pure_black">純黑背景</string>
+    <string name="settings_theme_pure_black_summary">深色模式下使用純黑背景</string>
+    <string name="settings_theme_group_interface">介面</string>
+    <string name="settings_theme_group_navigation">導覽</string>
+    <string name="markdown_details">詳細資訊</string>
     <string name="nav_rail_expand">展開側邊導覽列</string>
     <string name="nav_rail_collapse">收合側邊導覽列</string>
     <string name='settings_enable_swipe_dismiss'>橫移返回手勢</string>
@@ -81,5 +81,4 @@
     <string name='settings_pager_gesture_mode'>頁面切換手勢</string>
     <string name='settings_pager_gesture_native'>預設</string>
     <string name='settings_pager_gesture_cross_axis'>跨軸攔截</string>
-    <string name='settings_pager_gesture_ios_like'>iOS 風格</string>
 </resources>

@@ -7,13 +7,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.example.kernelsustyleuikit.TemplateApplication
 import com.example.kernelsustyleuikit.ui.LocalUiMode
 import com.example.kernelsustyleuikit.ui.UiMode
 import com.example.kernelsustyleuikit.ui.navigation3.LocalNavigator
 import com.example.kernelsustyleuikit.ui.theme.ColorMode
+import com.example.kernelsustyleuikit.ui.theme.PaletteStyle
 import com.example.kernelsustyleuikit.ui.viewmodel.SettingsViewModel
 
 @Composable
@@ -31,7 +31,7 @@ fun ColorPaletteScreen() {
     val currentColorSpec = try {
         ColorSpec.SpecVersion.valueOf(uiState.colorSpec)
     } catch (_: Exception) {
-        ColorSpec.SpecVersion.Default
+        ColorSpec.SpecVersion.SPEC_2025
     }
     val state = ColorPaletteUiState(
         uiState = uiState,
@@ -43,21 +43,21 @@ fun ColorPaletteScreen() {
         onBack = dropUnlessResumed { navigator.pop() },
         onSetThemeMode = viewModel::setThemeMode,
         onSetMiuixMonet = viewModel::setMiuixMonet,
+        onSetMiuixPureBlack = viewModel::setMiuixPureBlack,
         onSetKeyColor = viewModel::setKeyColor,
         onSetColorMode = viewModel::setColorMode,
         onSetColorStyle = viewModel::setColorStyle,
         onSetColorSpec = viewModel::setColorSpec,
         onSetEnableBlur = viewModel::setEnableBlur,
         onSetEnableFloatingBottomBar = viewModel::setEnableFloatingBottomBar,
-        onSetEnableFloatingBottomBarBlur = viewModel::setEnableFloatingBottomBarBlur,
         onSetEnablePredictiveBack = {
             viewModel.setEnablePredictiveBack(it)
             TemplateApplication.setEnableOnBackInvokedCallback(context.applicationInfo, it)
             activity?.recreate()
         },
-        onSetPageScale = viewModel::setPageScale,
         onSetEnableSwipeDismiss = viewModel::setEnableSwipeDismiss,
         onSetPagerInterceptionMode = viewModel::setPagerInterceptionMode,
+        onSetPageScale = viewModel::setPageScale,
     )
 
     when (LocalUiMode.current) {

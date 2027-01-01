@@ -31,7 +31,8 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.example.kernelsustyleuikit.ui.component.material.ExpressiveScaffold
+import com.example.kernelsustyleuikit.ui.component.material.expressiveTopAppBarColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -64,7 +65,7 @@ fun HomePagerMaterial(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
-    Scaffold(
+    ExpressiveScaffold(
         topBar = { TopBar(scrollBehavior = scrollBehavior) },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { innerPadding ->
@@ -74,7 +75,7 @@ fun HomePagerMaterial(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             // Keep the theme settings preview in sync whenever this home layout changes.
             if (state.checkUpdateEnabled) {
@@ -126,10 +127,7 @@ private fun TopBar(
 ) {
     LargeFlexibleTopAppBar(
         title = { Text(stringResource(R.string.app_name)) },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = expressiveTopAppBarColors(),
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         scrollBehavior = scrollBehavior
     )
@@ -182,24 +180,23 @@ private fun PermissionCard(
 @Composable
 private fun WarningCard(
     message: String,
-    color: Color = MaterialTheme.colorScheme.error,
     level: WarningLevel = WarningLevel.Error,
     onClick: (() -> Unit)? = null
 ) {
-    val containerColor = if (level == WarningLevel.Notice) MaterialTheme.colorScheme.tertiaryContainer else color
+    val containerColor = when (level) {
+        WarningLevel.Error -> MaterialTheme.colorScheme.errorContainer
+        WarningLevel.Notice -> MaterialTheme.colorScheme.tertiaryContainer
+    }
     val content = @Composable {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = if (level == WarningLevel.Notice) 16.dp else 24.dp,
-                    vertical = if (level == WarningLevel.Notice) 12.dp else 24.dp,
-                )
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.contentColorFor(containerColor),
+                color = MaterialTheme.colorScheme.contentColorFor(containerColor)
             )
         }
     }

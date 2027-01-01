@@ -1,5 +1,19 @@
 package com.example.kernelsustyleuikit.ui.screen.home
 
+import androidx.compose.ui.focus.focusRestorer
+import com.example.kernelsustyleuikit.ui.component.bottombar.LocalRailCenterObstructionStart
+import com.example.kernelsustyleuikit.ui.component.bottombar.LocalRailTitleAlpha
+import com.example.kernelsustyleuikit.ui.component.bottombar.miuixPageHorizontalInsets
+import com.example.kernelsustyleuikit.ui.component.bottombar.miuixPageTopBarInsets
+import com.example.kernelsustyleuikit.ui.theme.isInDarkTheme
+import com.example.kernelsustyleuikit.ui.util.overScrollTopAppBar
+import com.example.kernelsustyleuikit.ui.util.shouldShowSplitPane
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
+import top.yukonga.miuix.kmp.icon.symbol.PhoneBackupRestore
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -11,24 +25,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.runtime.Composable
@@ -48,7 +54,6 @@ import com.example.kernelsustyleuikit.ui.component.WarningLevel
 import com.example.kernelsustyleuikit.ui.component.dialog.rememberConfirmDialog
 import com.example.kernelsustyleuikit.ui.component.miuix.WarningCard
 import com.example.kernelsustyleuikit.ui.theme.LocalEnableBlur
-import com.example.kernelsustyleuikit.ui.util.BlurredBar
 import com.example.kernelsustyleuikit.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -57,13 +62,11 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -77,25 +80,23 @@ fun HomePagerMiuix(
     val scrollBehavior = MiuixScrollBehavior()
     val enableBlur = LocalEnableBlur.current
     val backdrop = rememberBlurBackdrop(enableBlur)
-    val blurActive = backdrop != null
-    val barColor = if (blurActive) Color.Transparent else colorScheme.surface
     Scaffold(
         topBar = {
             TopBar(
                 scrollBehavior = scrollBehavior,
                 backdrop = backdrop,
-                barColor = barColor,
             )
         },
         popupHost = { },
-        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
+        contentWindowInsets = miuixPageHorizontalInsets(),
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 modifier = Modifier
+                    .focusRestorer()
                     .fillMaxHeight()
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollTopAppBar(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
@@ -161,9 +162,24 @@ private fun PermissionCardMiuix(
     onClick: () -> Unit,
 ) {
     val requiredGranted = state.requiredGranted
-    val iconColor = if (requiredGranted) Color(0xFF36D167) else Color(0xFFF72727)
-    val containerColor = if (requiredGranted) Color(0xFFDFFAE4) else Color(0xFFF8E2E2)
-    val textColor = Color(0xFF111111)
+    val dynamic = MiuixTheme.isDynamicColor
+    val dark = isInDarkTheme()
+    val iconColor = when {
+        !requiredGranted -> colorScheme.error
+        dynamic -> colorScheme.primary.copy(alpha = 0.8f)
+        else -> Color(0xFF36D167)
+    }
+    val containerColor = when {
+        !requiredGranted -> colorScheme.errorContainer
+        dynamic -> colorScheme.secondaryContainerVariant
+        dark -> Color(0xFF1A3825)
+        else -> Color(0xFFDFFAE4)
+    }
+    val textColor = when {
+        !requiredGranted -> colorScheme.onErrorContainer
+        dynamic -> colorScheme.onSecondaryContainerVariant
+        else -> colorScheme.onSurfaceContainer
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -227,15 +243,18 @@ private fun PermissionCardMiuix(
 private fun TopBar(
     scrollBehavior: ScrollBehavior,
     backdrop: LayerBackdrop?,
-    barColor: Color,
 ) {
-    BlurredBar(backdrop) {
-        TopAppBar(
-            color = barColor,
-            title = stringResource(R.string.app_name),
-            scrollBehavior = scrollBehavior
-        )
-    }
+    GlassTopAppBar(
+        expandable = !shouldShowSplitPane(),
+        titleAlpha = LocalRailTitleAlpha.current,
+        centerObstructionStart = LocalRailCenterObstructionStart.current(),
+        contentModifier = Modifier.miuixPageTopBarInsets(),
+        defaultWindowInsetsPadding = false,
+        backdrop = backdrop,
+        progressiveBlur = true,
+        title = stringResource(R.string.app_name),
+        scrollBehavior = scrollBehavior
+    )
 }
 
 @Composable
@@ -249,7 +268,7 @@ private fun LearnMoreCard(
             summary = stringResource(R.string.home_learn_more_summary),
             startAction = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    imageVector = MiuixIcons.Symbol.BookCourseSchedule.toImageVector(weight = SymbolWeights.Medium),
                     modifier = Modifier.padding(end = 6.dp).size(24.dp),
                     tint = colorScheme.onBackground,
                     contentDescription = null,
@@ -303,7 +322,7 @@ private fun InfoCard(systemInfo: SystemInfo) {
                 .padding(16.dp)
         ) {
             InfoText(
-                icon = Icons.Filled.Smartphone,
+                icon = MiuixIcons.Symbol.PhoneBackupRestore.toImageVector(weight = SymbolWeights.Medium),
                 title = stringResource(R.string.home_device_model),
                 content = systemInfo.deviceModel,
             )

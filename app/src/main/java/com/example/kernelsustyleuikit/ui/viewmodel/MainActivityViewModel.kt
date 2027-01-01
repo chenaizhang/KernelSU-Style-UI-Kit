@@ -44,11 +44,10 @@ class MainActivityViewModel(
 
     private fun readUiState(): MainActivityUiState {
         return MainActivityUiState(
-            appSettings = ThemeController.getAppSettings(templateApp),
+            appSettings = ThemeController.getAppSettings(settingRepo),
             pageScale = settingRepo.pageScale,
             enableBlur = settingRepo.enableBlur,
             enableFloatingBottomBar = settingRepo.enableFloatingBottomBar,
-            enableFloatingBottomBarBlur = settingRepo.enableFloatingBottomBarBlur,
             enableSwipeDismiss = settingRepo.enableSwipeDismiss,
             pagerInterceptionMode = settingRepo.pagerInterceptionMode,
             uiMode = UiMode.fromValue(settingRepo.uiMode),
@@ -64,7 +63,8 @@ class MainActivityViewModel(
             "page_scale",
             "enable_blur",
             "enable_floating_bottom_bar",
-            "enable_floating_bottom_bar_blur",
+            "miuix_pure_black",
+            "miuix_monet",
             "enable_swipe_dismiss",
             "pager_interception_mode",
             "ui_mode",
