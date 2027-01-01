@@ -43,7 +43,18 @@ See the [Getting Started guide](GETTING_STARTED.md) for project setup, customiza
 
 Use [GitHub Issues](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/issues) for bug reports, feature requests, and usage questions. For bugs, include the device and Android version, UI style, reproduction steps, and relevant screenshots or logs.
 
-Contributions are welcome through [pull requests](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/pulls).
+## Contributing
+
+We use Git Flow. Fork the repository, branch from the appropriate base, and open a [pull request](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/pulls) against the target below.
+
+| Branch | Start from | Merge into |
+| --- | --- | --- |
+| `feature/<topic>` | `develop` | `develop` for features, routine fixes, and documentation |
+| `hotfix/<issue>-<topic>` | `main` | `main` for urgent fixes to released versions only |
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Run `./gradlew :app:testDebugUnitTest :app:lintDebug` and describe the change and verification steps in the PR. For UI changes, include Miuix and Material screenshots and run `./gradlew :app:connectedDebugAndroidTest` with a connected device or emulator.
+
+Maintainers merge `develop` into the stable branch `main` for regular releases. Hotfixes go directly into `main`. In both cases, tag the release commit on `main` as `vX.Y.Z`, then merge `main` back into `develop`.
 
 ## License
 

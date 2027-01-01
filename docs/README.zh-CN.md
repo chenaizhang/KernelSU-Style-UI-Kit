@@ -43,7 +43,18 @@ cd KernelSU-Style-UI-Kit
 
 问题反馈、功能建议和使用讨论请提交到 [GitHub Issues](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/issues)。反馈问题时，请附上设备与 Android 版本、界面风格、复现步骤，以及相关截图或日志。
 
-欢迎通过 [Pull Request](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/pulls) 参与贡献。
+## 如何贡献
+
+项目采用 Git Flow。请先 Fork 仓库，再从对应分支创建工作分支，通过 [Pull Request](https://github.com/chenaizhang/KernelSU-Style-UI-Kit/pulls) 提交更改。
+
+| 分支 | 起点 | 合并目标 |
+| --- | --- | --- |
+| `feature/<主题>` | `develop` | `develop`，用于新功能、常规修复和文档 |
+| `hotfix/<问题编号>-<主题>` | `main` | `main`，仅用于已发布版本的紧急修复 |
+
+提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)。提交前运行 `./gradlew :app:testDebugUnitTest :app:lintDebug`，在 PR 中说明改动和验证步骤。涉及界面时，请附上 Miuix 和 Material 的截图，并连接设备或模拟器运行 `./gradlew :app:connectedDebugAndroidTest`。
+
+维护者从 `develop` 合并到稳定分支 `main` 发布新版本；紧急修复直接合并到 `main`。两种发布都在 `main` 的发布提交上创建 `vX.Y.Z` 标签，再将 `main` 合回 `develop`。
 
 ## 许可证
 
